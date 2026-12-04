@@ -184,7 +184,7 @@ class Program {
             var content = ResolveMarkedKeys(skel, ResolverHintType.Post, post);
 
             // add post to sitemap
-            siteMapList!.Add(new SiteMapLocation($"{config!.Root}posts/{post.Path}", post.Head.DateModified.ToString("yyyy-MM-dd")));
+            siteMapList!.Add(new SiteMapLocation($"{config!.Root}posts/{post.Path}/", post.Head.DateModified.ToString("yyyy-MM-dd")));
             if (lastUpdateDate < post.Head.DateModified) lastUpdateDate = post.Head.DateModified;
 
             // save file
