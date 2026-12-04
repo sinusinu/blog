@@ -4,6 +4,7 @@ using System.Net;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
+using System.Web;
 using Markdig;
 using YamlDotNet.Serialization;
 using static Siblsenki.Files;
@@ -15,6 +16,8 @@ class Program {
     static DateTimeOffset GenerateTime => _generateTime ?? DateTimeOffset.Now;
 
     static Config? config = null;
+    static List<SiteMapLocation>? siteMapList = null;
+    static DateTimeOffset lastUpdateDate = DateTimeOffset.MinValue;
 
     static int postPerPage = 1;
 
@@ -43,6 +46,8 @@ class Program {
                 config = new Config(configJson.RootElement.GetProperty("default"));
             }
         }
+
+        siteMapList = new List<SiteMapLocation>();
 
         var mdPipeline = new MarkdownPipelineBuilder()
             .UseAlertBlocks(renderKind: (renderer, kind) => {
@@ -133,6 +138,18 @@ class Program {
             }
         }
 
+        // generate sitemap
+        Log.I("Generating sitemap...");
+        StringBuilder sitemapBody = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+        foreach (var sitemap in siteMapList) {
+            sitemapBody.Append($"\n  <url>\n    <loc>{HttpUtility.HtmlEncode(sitemap.loc)}</loc>");
+            if (sitemap.lastmod is not null) sitemapBody.Append($"\n    <lastmod>{sitemap.lastmod}</lastmod>");
+            sitemapBody.Append("\n  </url>");
+        }
+        sitemapBody.Append("\n</urlset>");
+        File.WriteAllText(Path.Combine("dist", "sitemap.xml"), sitemapBody.ToString());
+        Log.I("Generated sitemap");
+
         // copy post assets
         Log.I("Copying post assets...");
         Directory.CreateDirectory(Path.Combine("dist", "assets"));
@@ -165,6 +182,10 @@ class Program {
 
             // resolve content
             var content = ResolveMarkedKeys(skel, ResolverHintType.Post, post);
+
+            // add post to sitemap
+            siteMapList!.Add(new SiteMapLocation($"{config!.Root}posts/{post.Path}", post.Head.DateModified.ToString("yyyy-MM-dd")));
+            if (lastUpdateDate < post.Head.DateModified) lastUpdateDate = post.Head.DateModified;
 
             // save file
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine("dist", path.ToString()))!);
@@ -219,6 +240,9 @@ class Program {
 
             // resolve content
             var content = ResolveMarkedKeys(skel, ResolverHintType.List, (lists, 0));
+
+            // add index to sitemap
+            siteMapList!.Insert(0, new SiteMapLocation($"{config!.Root}", lastUpdateDate.ToString("yyyy-MM-dd")));
 
             // save file
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine("dist", path.ToString()))!);
@@ -664,6 +688,8 @@ class Program {
     }
 
     record PostCopyOps(string src, string dst);
+
+    record SiteMapLocation(string loc, string lastmod);
 
     class Config {
         public string? Root { get; set; }
