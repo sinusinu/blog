@@ -14,6 +14,8 @@ class Program {
     static DateTimeOffset? _generateTime;
     static DateTimeOffset GenerateTime => _generateTime ?? DateTimeOffset.Now;
 
+    static Config? config = null;
+
     static int postPerPage = 1;
 
     static void Main(string[] args) {
@@ -24,9 +26,23 @@ class Program {
         Directory.CreateDirectory(ToAbs("dist"));
 
         // quick sanity check
-        if (!Directory.Exists(ToAbs(Path.Combine("posts", "assets")))) { Panic("Directory 'posts/assets' does not exist!"); return; }
-        if (!Directory.Exists(ToAbs(Path.Combine("posts", "texts"))))  { Panic("Directory 'posts/texts' does not exist!"); return; }
-        if (!Directory.Exists(ToAbs("skel")))                          { Panic("Directory 'skel' does not exist!"); return; }
+        if (!Directory.Exists(ToAbs(Path.Combine("posts", "assets"))))          { Panic("Directory 'posts/assets' does not exist!"); return; }
+        if (!Directory.Exists(ToAbs(Path.Combine("posts", "texts"))))           { Panic("Directory 'posts/texts' does not exist!"); return; }
+        if (!Directory.Exists(ToAbs("skel")))                                   { Panic("Directory 'skel' does not exist!"); return; }
+
+        // load configs
+        if (!File.Exists(ToAbs(Path.Combine("skel", "config.json"))))           { Panic("Config file does not exist!"); return; }
+        if (!LoadJson(Path.Combine("skel", "config.json"), out var configJson)) { Panic("Fail to read config file!"); return; }
+        if (!configJson.RootElement.TryGetProperty("default", out _))           { Panic("Required default config is missing!"); return; }
+        if (args.Length == 0) {
+            config = new Config(configJson.RootElement.GetProperty("default"));
+        } else {
+            try {
+                config = new Config(configJson.RootElement.GetProperty(args[0]));
+            } catch (Exception) {
+                config = new Config(configJson.RootElement.GetProperty("default"));
+            }
+        }
 
         var mdPipeline = new MarkdownPipelineBuilder()
             .UseAlertBlocks(renderKind: (renderer, kind) => {
@@ -418,6 +434,8 @@ class Program {
                     return post.Body;
                 case "post.path":
                     return post.Path;
+                case "post.canonicalpath":
+                    return $"{config!.Root!}posts/{post.Path}/";
                 default:
                     return ResolveSimpleMarkedKeyCommon(key);
             }
@@ -488,6 +506,8 @@ class Program {
                     return (listIndex + 1).ToString();
                 case "list.index.one.total":
                     return lists.Count.ToString();
+                case "list.index.canonicalpath":
+                    return $"{config!.Root!}";
                 default:
                     return ResolveSimpleMarkedKeyCommon(key);
             }
@@ -609,6 +629,8 @@ class Program {
                 return GenerateTime.Year.ToString();
             case "gents":
                 return GenerateTime.ToUnixTimeMilliseconds().ToString();
+            case "root":
+                return config!.Root!;
             default:
                 return key;
         }
@@ -642,4 +664,12 @@ class Program {
     }
 
     record PostCopyOps(string src, string dst);
+
+    class Config {
+        public string? Root { get; set; }
+
+        public Config(JsonElement configElement) {
+            Root = configElement.GetProperty("root").GetString()!;
+        }
+    }
 }
