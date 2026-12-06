@@ -6,6 +6,8 @@ categories: [ "맨든것" ]
 excerpt: "루팅보다 더 재밌다"
 ---
 
+For the English documentation on how to install LineageOS on Famue PA03, see [here](https://gist.github.com/sinusinu/b21da95fe6539b8992182533abb8c89d).
+
 ## 어서옵쇼
 
 <img src="../../assets/images/famue-pa03-lineage/pa03-lineage.jpg" style="display:block; margin-left:auto; margin-right:auto">
@@ -15,13 +17,11 @@ excerpt: "루팅보다 더 재밌다"
 
 ## 각종 링크
 
-[디바이스 트리 소스 코드](https://github.com/sinusinu/android_device_alps_PA03)
+[디바이스 트리 (GitHub)](https://github.com/sinusinu/android_device_alps_PA03)
 
-[최신 릴리즈 다운로드](https://github.com/sinusinu/android_device_alps_PA03/releases/latest)
+[최신 릴리즈 (GitHub)](https://github.com/sinusinu/android_device_alps_PA03/releases/latest)
 
 ## 설치 방법
-
-[좀 더 자세한 설치 방법(영어)](https://gist.github.com/sinusinu/b21da95fe6539b8992182533abb8c89d)
 
 1. 최신 릴리즈의 `recovery.img` 파일과 `lineage-17.1-(날짜)-UNOFFICIAL-PA03.zip` 파일을 다운받는다.
 2. 부트로더 언락을 한다.
