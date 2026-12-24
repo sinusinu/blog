@@ -445,6 +445,12 @@ body {
     align-items: center;
     justify-content: left;
 }
+blockquote {
+	margin: 20px;
+	border-left: 5px solid var(--content-bg-sub);
+	padding-left: 10px;
+	font-style: italic;
+}
 .post-tail {
 	padding: 12px 0px;
 }
